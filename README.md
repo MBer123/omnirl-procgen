@@ -131,11 +131,11 @@ On Linux and macOS:
 source .venv/bin/activate
 ```
 
-Install OmniRL-Procgen and the Procgen environment backend:
+From the repository root, install the experiment dependencies:
 
 ```bash
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 For GPU training, install the PyTorch build that matches the operating system and CUDA runtime, then verify CUDA availability:
@@ -151,19 +151,19 @@ An OmniRL-Procgen run uses two YAML files:
 - The runner configuration defines the Procgen environment, Ray worker counts, device, seeds, checkpoints, and logging.
 - The agent configuration defines PPO or SPPO and its learner, memory, policy, and network parameters.
 
-Start a single-machine SPPO run on BigFish:
+Run the following command from the repository root so OmniRL can import the local algorithms. If the repository root is already on `PYTHONPATH`, you can also use `omnirl` in place of `python -m omnirl.run`.
 
 ```bash
-python run.py --mode train --runner-config experiments/bigfish/sppo-0/train.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
+python -m omnirl.run --mode train --runner-config experiments/bigfish/sppo-0/train.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
 ```
 
-`run.py` connects to an existing Ray cluster when available; otherwise, it starts a local Ray runtime. For multi-node execution, start the head node:
+`omnirl` connects to an existing Ray cluster when available. Otherwise it starts a local Ray runtime. For multi-node execution, start the head node:
 
 ```bash
 ray start --head --port=6379
 ```
 
-Join each worker, then launch `run.py` from the head node:
+Join each worker, then run the training command from the repository root on the head node:
 
 ```bash
 ray start --address=<head-ip>:6379
@@ -185,12 +185,12 @@ Each run writes the following artifacts to `runner.ckpt_dir`:
 Set `runner.ckpt_dir` and `runner.eval_model` in the matching `test.yaml`, then run:
 
 ```bash
-python run.py --mode test --runner-config experiments/bigfish/sppo-0/test.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
+python -m omnirl.run --mode test --runner-config experiments/bigfish/sppo-0/test.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
 ```
 
-The Procgen backend evaluates the configured training and test level ranges and reports their return mean, standard deviation, maximum, and minimum.
+The OmniRL Procgen backend evaluates `env.eval_num_levels` levels from each start in `env.eval_start_levels`. The experiments report return mean, standard deviation, maximum, and minimum separately for training levels 0–99 and held-out levels 1000–1099.
 
-To watch the agent, set `env.render_mode` to `human` and `runner.num_evaluators` to `1` in the test configuration.
+To watch the agent, set `env.render_mode` to `human` and `evaluator.num_evaluators` to `1` in the test configuration.
 
 ## Experiments
 
@@ -239,8 +239,8 @@ Results for the other environments are available in [docs](docs/images).
 
 ## Notes
 
-- When training on CPU, set `device.learner` to `cpu` and keep `runner.num_learners` at `1`.
-- Size `runner.num_samplers`, `runner.num_evaluators`, and `runner.num_learners` for the available hardware. As a starting point, keep their sum below 90% of the available CPU threads.
+- When training on CPU, set `learner.learner_device` to `cpu` and keep `learner.num_learners` at `1`.
+- Size `sampler.num_samplers`, `evaluator.num_evaluators`, and `learner.num_learners` for the available hardware. As a starting point, keep their sum below 90% of the available CPU threads.
 - Keep `env.num_stack` consistent between training and evaluation.
 - Run the test suite with `python -m unittest discover -s tests -v`.
 - OmniRL-Procgen is a research project. Multi-seed results should be treated as experimental evidence rather than production guarantees.

@@ -1,2 +1,2 @@
-omnirl-framework==0.3.6
+omnirl-framework==0.21.0
 procgen==0.10.7

@@ -17,6 +17,7 @@ class Policy(BasePolicy):
         action_low: Lower bounds of the continuous action space.
         action_high: Upper bounds of the continuous action space.
         network_kwargs: Keyword arguments used to build the actor network.
+        device: Torch device to run the network on.
     """
 
     def __init__(
@@ -27,8 +28,9 @@ class Policy(BasePolicy):
         action_low: np.ndarray | None = None,
         action_high: np.ndarray | None = None,
         network_kwargs: dict | None = None,
+        device: str = "cpu",
     ):
-        self.device = torch.device("cpu")
+        self.device = torch.device("cuda:0" if device == "gpu" else "cpu")
         self.is_continuous = is_continuous
         self.version = -1
 
@@ -48,31 +50,30 @@ class Policy(BasePolicy):
         if version is not None:
             self.version = version
 
-    def choose_action(self, observation):
-        """Select a deterministic action for evaluation."""
-        observation = np.asarray(observation, dtype=np.float32)
-        state = torch.as_tensor(observation, device=self.device).unsqueeze(0)
+    @torch.no_grad()
+    def choose_action(self, observations, hidden_states=None):
+        """Select deterministic actions for a batch of observations."""
+        observations = np.asarray(observations, dtype=np.float32)
+        state = torch.as_tensor(observations, device=self.device)
+        action_logits = self.model.forward_actor(state)
+        action = torch.argmax(action_logits, dim=-1)
+        return {"env_action": action.cpu().numpy(), "hidden_states": hidden_states}
 
-        with torch.no_grad():
-            action_logits = self.model.forward_actor(state)
-            action = torch.argmax(action_logits, dim=-1)
-            return int(action.item())
-
-    def sample_action(self, observations):
+    @torch.no_grad()
+    def sample_action(self, observations, hidden_states=None):
         """Sample actions and log probabilities for a batch of observations."""
         observations = np.asarray(observations, dtype=np.float32)
         state = torch.as_tensor(observations, device=self.device)
 
-        with torch.no_grad():
-            action_logits = self.model.forward_actor(state)
-            dist = Categorical(logits=action_logits)
-            action = dist.sample()
-            log_prob = dist.log_prob(action).cpu().numpy()
-            action = action.cpu().numpy()
-            env_action = action
+        action_logits = self.model.forward_actor(state)
+        dist = Categorical(logits=action_logits)
+        action = dist.sample()
+        log_prob = dist.log_prob(action).cpu().numpy()
+        action = action.cpu().numpy()
 
         return {
             "action": action,
-            "env_action": env_action,
+            "env_action": action,
+            "hidden_states": hidden_states,
             "extra_data": {"log_probs": log_prob},
         }

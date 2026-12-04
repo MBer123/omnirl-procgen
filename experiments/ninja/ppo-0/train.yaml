@@ -1,30 +1,44 @@
 env:
-  module: framework.envs.procgen
+  module: omnirl.envs.procgen
   id: procgen:procgen-ninja-v0
+  distribution_mode: hard
   train_start_level: 0
   train_num_levels: 500
-  test_start_level: 1000
-  test_num_levels: 100
-  evaluation_num_evaluators: 10
-  distribution_mode: hard
-  render_mode: null
+  eval_start_levels: [0, 1000]
+  eval_num_levels: 100
   num_stack: 1
+  render_mode: null
 
 runner:
   ckpt_dir: results/ninja/ppo-0
-  eval_model: null
-  num_learners: 4
-  num_samplers: 100
-  collection_fragment_length: 256
-  num_evaluators: 10
-  max_updates: 3052
   save_interval: 3600
   log_interval: 60
   log_name: log.csv
   load_checkpoint: true
 
-device:
-  learner: gpu
+learner:
+  num_learners: 4
+  max_updates: 3052
+  prefetch_depth: 1
+  weight_publish_interval: 1
+  learner_device: gpu
+
+sampler:
+  num_samplers: 100
+  num_envs_per_sampler: 1
+  collection_fragment_length: 256
+  num_sampler_gpus: 0
+  num_samplers_per_gpu: 1
+
+evaluator:
+  num_evaluators: 10
+  num_envs_per_evaluator: 1
+  num_episodes_per_env: 1
+  num_evaluator_gpus: 0
+  num_evaluators_per_gpu: 1
+
+memory:
+  num_buffers: 1
 
 seed:
   learner: 0

@@ -1,18 +1,22 @@
 env:
-  module: framework.envs.procgen
+  module: omnirl.envs.procgen
   id: procgen:procgen-starpilot-v0
-  train_start_level: 0
-  test_start_level: 1000
-  test_num_levels: 100
-  evaluation_num_evaluators: 10
   distribution_mode: hard
-  render_mode: null
+  eval_start_levels: [0, 1000]
+  eval_num_levels: 100
   num_stack: 1
+  render_mode: null
 
 runner:
   ckpt_dir: results/starpilot/sppo-0
   eval_model: agent_3052.pth
+
+evaluator:
   num_evaluators: 10
+  num_envs_per_evaluator: 1
+  num_episodes_per_env: 1
+  num_evaluator_gpus: 0
+  num_evaluators_per_gpu: 1
 
 seed:
   evaluator: 0

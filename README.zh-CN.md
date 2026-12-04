@@ -131,11 +131,11 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-安装 OmniRL-Procgen 和 Procgen 环境依赖：
+在仓库根目录安装实验依赖：
 
 ```bash
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 如需使用 GPU 训练，请安装与操作系统和 CUDA 运行时相匹配的 PyTorch 版本，然后确认 CUDA 是否可用：
@@ -151,19 +151,19 @@ python -c "import torch; print(torch.cuda.is_available())"
 - Runner 配置用于定义 Procgen 环境、Ray Worker 数量、设备、随机种子、检查点和日志。
 - Agent 配置用于定义 PPO 或 SPPO，以及 `Learner`、`Memory`、`Policy` 和网络参数。
 
-在单机上启动 BigFish 的 SPPO 训练：
+在仓库根目录运行以下命令，OmniRL 会从当前目录加载本地算法。若仓库根目录已在 `PYTHONPATH` 中，也可以将 `python -m omnirl.run` 简写为 `omnirl`。
 
 ```bash
-python run.py --mode train --runner-config experiments/bigfish/sppo-0/train.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
+python -m omnirl.run --mode train --runner-config experiments/bigfish/sppo-0/train.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
 ```
 
-如果检测到可用的 Ray 集群，`run.py` 会直接连接；否则会启动本地 Ray 运行时。多节点运行时，先启动 Head 节点：
+如果检测到可用的 Ray 集群，`omnirl` 会直接连接，否则会启动本地 Ray 运行时。多节点运行时，先启动 Head 节点：
 
 ```bash
 ray start --head --port=6379
 ```
 
-让各 Worker 节点加入集群，然后在 Head 节点上启动 `run.py`：
+让各 Worker 节点加入集群，然后在 Head 节点的仓库根目录执行训练命令：
 
 ```bash
 ray start --address=<head-ip>:6379
@@ -185,12 +185,12 @@ ray start --address=<head-ip>:6379
 在对应的 `test.yaml` 中设置 `runner.ckpt_dir` 和 `runner.eval_model`，然后运行：
 
 ```bash
-python run.py --mode test --runner-config experiments/bigfish/sppo-0/test.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
+python -m omnirl.run --mode test --runner-config experiments/bigfish/sppo-0/test.yaml --agent-config experiments/bigfish/sppo-0/sppo.yaml
 ```
 
-Procgen 环境模块会分别评估配置中的训练与测试 Level，并给出回报的均值、标准差、最大值和最小值。
+OmniRL 的 Procgen 后端从 `env.eval_start_levels` 中的每个起点各评估 `env.eval_num_levels` 关。实验分别统计训练关卡 0–99 和留出关卡 1000–1099 的回报均值、标准差、最大值和最小值。
 
-如需观看 Agent 运行，请在测试配置中将 `env.render_mode` 设置为 `human`，并将 `runner.num_evaluators` 设置为 `1`。
+如需观看 Agent 运行，请在测试配置中将 `env.render_mode` 设置为 `human`，并将 `evaluator.num_evaluators` 设置为 `1`。
 
 ## 实验
 
@@ -239,8 +239,8 @@ Procgen 环境模块会分别评估配置中的训练与测试 Level，并给出
 
 ## 注意事项
 
-- 使用 CPU 训练时，请将 `device.learner` 设置为 `cpu`，并保持 `runner.num_learners` 为 `1`。
-- 请根据可用硬件调整 `runner.num_samplers`、`runner.num_evaluators` 和 `runner.num_learners`。初次配置时，建议将三者总数控制在可用 CPU 线程数的 90% 以下。
+- 使用 CPU 训练时，请将 `learner.learner_device` 设置为 `cpu`，并保持 `learner.num_learners` 为 `1`。
+- 请根据可用硬件调整 `sampler.num_samplers`、`evaluator.num_evaluators` 和 `learner.num_learners`。初次配置时，建议将三者总数控制在可用 CPU 线程数的 90% 以下。
 - 训练与评估使用的 `env.num_stack` 应保持一致。
 - 使用 `python -m unittest discover -s tests -v` 运行测试套件。
 - OmniRL-Procgen 面向强化学习研究。基于多个随机种子的实验结果仅代表当前实验条件，不构成生产级保证。
